@@ -1262,6 +1262,244 @@ select option {
 }
 
 /* =========================================================================
+   GANTT CHART STYLES
+   ========================================================================= */
+.gantt-panel {
+    padding: 24px;
+    margin-bottom: 32px;
+}
+
+.gantt-wrapper {
+    margin-top: 20px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(10px);
+}
+
+.gantt-grid {
+    display: flex;
+    width: 100%;
+}
+
+.gantt-left-panel {
+    flex: 0 0 350px;
+    width: 350px;
+    border-right: 1px solid var(--border-color);
+    background-color: var(--bg-card);
+    z-index: 2;
+    overflow: hidden;
+}
+
+.gantt-header-cell {
+    height: 50px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--color-text-sub);
+    border-bottom: 2px solid rgba(0, 180, 216, 0.2);
+    background-color: rgba(15, 23, 42, 0.6);
+    box-sizing: border-box;
+}
+
+.gantt-task-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.gantt-task-row-name {
+    height: 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+}
+
+.gantt-task-row-name .gantt-task-id {
+    font-weight: 700;
+    color: var(--primary);
+    font-size: 11px;
+}
+
+.gantt-task-row-name .gantt-task-desc {
+    font-size: 11px;
+    color: var(--color-text-main);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+}
+
+/* Right Panel Scrollable Timeline */
+.gantt-right-panel {
+    flex-grow: 1;
+    overflow-x: auto;
+    background-color: rgba(15, 23, 42, 0.2);
+    position: relative;
+}
+
+.gantt-timeline-header {
+    height: 50px;
+    display: flex;
+    border-bottom: 2px solid rgba(0, 180, 216, 0.2);
+    background-color: rgba(15, 23, 42, 0.6);
+    box-sizing: border-box;
+}
+
+.gantt-month-head {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #94A3B8;
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    box-sizing: border-box;
+}
+
+.gantt-task-bars-container {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.gantt-task-row-bar {
+    height: 44px;
+    position: relative;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.gantt-task-row-bar:hover {
+    background-color: rgba(0, 180, 216, 0.03);
+}
+
+/* Background vertical grid lines */
+.gantt-grid-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-right: 1px dashed rgba(255, 255, 255, 0.03);
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Timeline bars */
+.gantt-bar {
+    position: absolute;
+    height: 18px;
+    border-radius: 9px;
+    z-index: 2;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    box-sizing: border-box;
+}
+
+.gantt-bar:hover {
+    transform: scaleY(1.15);
+    z-index: 3;
+}
+
+.gantt-bar.normal-bar {
+    background: linear-gradient(90deg, #00B4D8, #0077B6);
+    box-shadow: 0 0 8px rgba(0, 180, 216, 0.4);
+    border: 1px solid rgba(0, 180, 216, 0.3);
+}
+
+.gantt-bar.critical-bar {
+    background: linear-gradient(90deg, #EF4444, #C53030);
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* Milestone marker (Diamond) */
+.gantt-milestone-marker {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background-color: #F59E0B;
+    transform: rotate(45deg);
+    z-index: 2;
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    margin-left: -7px; /* Center alignment */
+    transition: transform 0.2s ease;
+}
+
+.gantt-milestone-marker:hover {
+    transform: rotate(45deg) scale(1.3);
+    z-index: 3;
+}
+
+/* Gantt Filter Legend style */
+.legend-color {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+.legend-critical { background: linear-gradient(90deg, #EF4444, #C53030); box-shadow: 0 0 4px rgba(239, 68, 68, 0.4); }
+.legend-normal { background: linear-gradient(90deg, #00B4D8, #0077B6); box-shadow: 0 0 4px rgba(0, 180, 216, 0.4); }
+.legend-milestone { background-color: #F59E0B; transform: rotate(45deg); width: 8px; height: 8px; margin-left: 2px; }
+
+/* Light Theme overrides for Gantt */
+[data-theme="light"] .gantt-wrapper {
+    background-color: #FFFFFF;
+}
+
+[data-theme="light"] .gantt-left-panel {
+    background-color: #F8FAFC;
+}
+
+[data-theme="light"] .gantt-header-cell {
+    background-color: #E2E8F0;
+    color: #475569;
+    border-bottom: 2px solid rgba(0, 180, 216, 0.3);
+}
+
+[data-theme="light"] .gantt-timeline-header {
+    background-color: #E2E8F0;
+    border-bottom: 2px solid rgba(0, 180, 216, 0.3);
+}
+
+[data-theme="light"] .gantt-month-head {
+    color: #475569;
+    border-right: 1px solid #CBD5E1;
+}
+
+[data-theme="light"] .gantt-task-row-name {
+    border-bottom: 1px solid #E2E8F0;
+}
+
+[data-theme="light"] .gantt-task-row-name .gantt-task-desc {
+    color: #1E293B;
+}
+
+[data-theme="light"] .gantt-task-row-bar {
+    border-bottom: 1px solid #E2E8F0;
+}
+
+[data-theme="light"] .gantt-grid-line {
+    border-right: 1px dashed #CBD5E1;
+}
+
+/* =========================================================================
    PRINT MEDIA STYLES - A4 CLEAN REPORT PRINTING
    ========================================================================= */
 @media print {

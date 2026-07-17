@@ -231,6 +231,7 @@ function initNavigation() {
                 'dashboard-view': 'Bảng điều khiển dự án',
                 'upload-view': 'Nhập dữ liệu tiến độ dự án',
                 'schedule-view': 'Danh sách công việc & Mốc kiểm soát',
+                'gantt-view': 'Biểu đồ Gantt trực quan hóa tiến độ',
                 'analysis-view': 'Phân tích kỹ thuật theo mô hình SPAMD',
                 'report-view': 'Xuất báo cáo tiến độ SPAMD'
             };
@@ -243,6 +244,8 @@ function initNavigation() {
                 updateDashboard();
             } else if (target === 'schedule-view') {
                 populateTable();
+            } else if (target === 'gantt-view') {
+                renderGanttChart();
             } else if (target === 'analysis-view') {
                 populateAnalysisView();
             } else if (target === 'report-view') {
@@ -309,6 +312,10 @@ function initEventListeners() {
     document.getElementById("btn-print-report").addEventListener("click", () => {
         window.print();
     });
+
+    // Gantt Filters
+    document.getElementById("gantt-filter-type").addEventListener("change", renderGanttChart);
+    document.getElementById("gantt-filter-path").addEventListener("change", renderGanttChart);
 }
 
 // --- File Upload & Drag-Drop ---
@@ -958,6 +965,163 @@ function generateReportPreview() {
             </div>
         `;
         previewContent.appendChild(div);
+    });
+}
+
+// --- Gantt Chart Visualization ---
+function renderGanttChart() {
+    const leftList = document.getElementById("gantt-left-list");
+    const timelineHeader = document.getElementById("gantt-timeline-header");
+    const rightBars = document.getElementById("gantt-right-bars");
+
+    leftList.innerHTML = "";
+    timelineHeader.innerHTML = "";
+    rightBars.innerHTML = "";
+
+    if (appState.tasks.length === 0) {
+        leftList.innerHTML = `<div style="padding:16px;color:#7F8C8D;font-size:12px;font-weight:500;">Chưa có dữ liệu tiến độ.</div>`;
+        rightBars.innerHTML = `<div style="padding:16px;color:#7F8C8D;font-size:12px;text-align:center;font-weight:500;">Vui lòng nhập file hoặc tải dữ liệu mẫu ở mục "Nhập tiến độ".</div>`;
+        return;
+    }
+
+    const typeFilter = document.getElementById("gantt-filter-type").value;
+    const pathFilter = document.getElementById("gantt-filter-path").value;
+
+    const filtered = appState.tasks.filter(t => {
+        const typeStr = String(t.type || "").toLowerCase();
+        const matchesType = typeFilter === 'all' || 
+            (typeFilter === 'milestone' && typeStr.includes('milestone')) ||
+            (typeFilter === 'task' && !typeStr.includes('milestone'));
+        const matchesPath = pathFilter === 'all' || (pathFilter === 'critical' && Number(t.float || 0) === 0);
+        return matchesType && matchesPath;
+    });
+
+    if (filtered.length === 0) {
+        leftList.innerHTML = `<div style="padding:16px;color:#7F8C8D;font-size:12px;font-weight:500;">Không tìm thấy công việc thỏa mãn bộ lọc.</div>`;
+        return;
+    }
+
+    // Find min start and max finish across all filtered tasks
+    let minStart = null;
+    let maxFinish = null;
+
+    filtered.forEach(t => {
+        if (t.start) {
+            const d = new Date(t.start);
+            if (!isNaN(d.getTime()) && (!minStart || d < minStart)) minStart = d;
+        }
+        if (t.finish) {
+            const d = new Date(t.finish);
+            if (!isNaN(d.getTime()) && (!maxFinish || d > maxFinish)) maxFinish = d;
+        } else if (t.start) {
+            const d = new Date(t.start);
+            if (!isNaN(d.getTime()) && (!maxFinish || d > maxFinish)) maxFinish = d;
+        }
+    });
+
+    if (!minStart) minStart = new Date();
+    if (!maxFinish) {
+        maxFinish = new Date(minStart.getTime());
+        maxFinish.setDate(maxFinish.getDate() + 30);
+    }
+
+    // Pad start by 3 days, end by 7 days for nice display margins
+    const timeStart = new Date(minStart.getTime());
+    timeStart.setDate(timeStart.getDate() - 3);
+    const timeEnd = new Date(maxFinish.getTime());
+    timeEnd.setDate(timeEnd.getDate() + 7);
+    const timeSpan = timeEnd - timeStart;
+
+    // Generate Month columns
+    const months = [];
+    let current = new Date(timeStart.getFullYear(), timeStart.getMonth(), 1);
+    const endMonth = new Date(timeEnd.getFullYear(), timeEnd.getMonth(), 1);
+
+    while (current <= endMonth) {
+        months.push(new Date(current));
+        current.setMonth(current.getMonth() + 1);
+    }
+
+    const colWidth = 140; // Month column width in pixels
+    const totalWidth = months.length * colWidth;
+
+    // Render Month Headers
+    months.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "gantt-month-head";
+        div.style.width = `${colWidth}px`;
+        div.innerText = `Tháng ${String(m.getMonth() + 1).padStart(2, '0')}/${m.getFullYear()}`;
+        timelineHeader.appendChild(div);
+    });
+
+    timelineHeader.style.width = `${totalWidth}px`;
+    rightBars.style.width = `${totalWidth}px`;
+
+    // Render Rows and Bars
+    filtered.forEach(t => {
+        // Left Column: Task Name
+        const nameRow = document.createElement("div");
+        nameRow.className = "gantt-task-row-name";
+        nameRow.innerHTML = `
+            <span class="gantt-task-id">${t.id}</span>
+            <span class="gantt-task-desc" title="${t.name}">${t.name}</span>
+        `;
+        leftList.appendChild(nameRow);
+
+        // Right Column: Timeline Bar Row
+        const barRow = document.createElement("div");
+        barRow.className = "gantt-task-row-bar";
+        barRow.style.width = `${totalWidth}px`;
+
+        // Render vertical grid lines
+        months.forEach((m, idx) => {
+            const line = document.createElement("div");
+            line.className = "gantt-grid-line";
+            line.style.left = `${idx * colWidth}px`;
+            barRow.appendChild(line);
+        });
+
+        // Calculate positions
+        if (t.start) {
+            const tStart = new Date(t.start);
+            const tFinish = t.finish ? new Date(t.finish) : new Date(tStart.getTime());
+            
+            const isMs = String(t.type || "").toLowerCase().includes('milestone');
+            const isCritical = Number(t.float || 0) === 0;
+
+            if (!isNaN(tStart.getTime()) && !isNaN(tFinish.getTime())) {
+                const startPct = ((tStart - timeStart) / timeSpan) * 100;
+                
+                if (isMs) {
+                    const marker = document.createElement("div");
+                    marker.className = "gantt-milestone-marker";
+                    marker.style.left = `${startPct}%`;
+                    marker.title = `${t.id} - ${t.name}\nMốc ngày: ${t.start}\nTrạng thái: ${t.status}`;
+                    marker.addEventListener("click", () => {
+                        selectTaskForAnalysis(t.id);
+                        document.getElementById("menu-analysis").click(); // Automatically redirect to analysis tab
+                    });
+                    barRow.appendChild(marker);
+                } else {
+                    const endPct = ((tFinish - timeStart) / timeSpan) * 100;
+                    let widthPct = endPct - startPct;
+                    if (widthPct < 1) widthPct = 1.5; // Minimum size for visibility
+
+                    const bar = document.createElement("div");
+                    bar.className = `gantt-bar ${isCritical ? 'critical-bar' : 'normal-bar'}`;
+                    bar.style.left = `${startPct}%`;
+                    bar.style.width = `${widthPct}%`;
+                    bar.title = `${t.id} - ${t.name}\nBắt đầu: ${t.start}\nKết thúc: ${t.finish}\nDự phòng: ${t.float} ngày\nTrạng thái: ${t.status}`;
+                    bar.addEventListener("click", () => {
+                        selectTaskForAnalysis(t.id);
+                        document.getElementById("menu-analysis").click(); // Automatically redirect to analysis tab
+                    });
+                    barRow.appendChild(bar);
+                }
+            }
+        }
+
+        rightBars.appendChild(barRow);
     });
 }
 

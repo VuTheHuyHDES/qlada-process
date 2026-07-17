@@ -65,6 +65,9 @@
                 <a href="#" class="menu-item" data-target="schedule-view" id="menu-schedule">
                     <i class="fa-solid fa-list-check"></i> Danh sách công việc
                 </a>
+                <a href="#" class="menu-item" data-target="gantt-view" id="menu-gantt">
+                    <i class="fa-solid fa-chart-gantt"></i> Biểu đồ Gantt
+                </a>
                 <a href="#" class="menu-item" data-target="analysis-view" id="menu-analysis">
                     <i class="fa-solid fa-microscope"></i> Phân tích SPAMD
                 </a>
@@ -280,6 +283,49 @@
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View 3.5: Gantt Chart -->
+            <section class="view-section" id="gantt-view">
+                <div class="glass-panel gantt-panel">
+                    <div class="table-toolbar">
+                        <div class="filters" style="display: flex; gap: 12px; margin-bottom: 0;">
+                            <select id="gantt-filter-type">
+                                <option value="all">Tất cả loại hình</option>
+                                <option value="milestone">Chỉ mốc (Milestones)</option>
+                                <option value="task">Chỉ công việc (Tasks)</option>
+                            </select>
+                            <select id="gantt-filter-path">
+                                <option value="all">Tất cả công việc</option>
+                                <option value="critical">Đường găng (Float = 0)</option>
+                            </select>
+                        </div>
+                        <div class="gantt-legend" style="display: flex; gap: 20px; font-size: 11px; font-weight: 700; align-items: center; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-sub);">
+                            <span style="display: flex; align-items: center; gap: 8px;"><span class="legend-color legend-critical"></span> Đường găng</span>
+                            <span style="display: flex; align-items: center; gap: 8px;"><span class="legend-color legend-normal"></span> Công việc thường</span>
+                            <span style="display: flex; align-items: center; gap: 8px;"><span class="legend-color legend-milestone"></span> Mốc tiến độ</span>
+                        </div>
+                    </div>
+
+                    <div class="gantt-wrapper">
+                        <div class="gantt-grid">
+                            <div class="gantt-left-panel">
+                                <div class="gantt-header-cell">Công việc / Mốc</div>
+                                <div class="gantt-task-list" id="gantt-left-list">
+                                    <!-- Dynamic rows populated via JS -->
+                                </div>
+                            </div>
+                            <div class="gantt-right-panel" id="gantt-right-scrollable">
+                                <div class="gantt-timeline-header" id="gantt-timeline-header">
+                                    <!-- Dynamic months populated via JS -->
+                                </div>
+                                <div class="gantt-task-bars-container" id="gantt-right-bars">
+                                    <!-- Dynamic bars populated via JS -->
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
