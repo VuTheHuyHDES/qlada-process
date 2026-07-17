@@ -1110,7 +1110,7 @@ function renderGanttChart() {
         current.setMonth(current.getMonth() + 1);
     }
 
-    const colWidth = 140; // Month column width in pixels
+    const colWidth = appState.isPrintingGantt ? 30 : 140; // Narrow columns for landscape A4 printing
     const totalWidth = months.length * colWidth;
 
     // Render Month Headers
@@ -1118,7 +1118,9 @@ function renderGanttChart() {
         const div = document.createElement("div");
         div.className = "gantt-month-head";
         div.style.width = `${colWidth}px`;
-        div.innerText = `Tháng ${String(m.getMonth() + 1).padStart(2, '0')}/${m.getFullYear()}`;
+        div.innerText = appState.isPrintingGantt 
+            ? `${String(m.getMonth() + 1).padStart(2, '0')}/${String(m.getFullYear()).substring(2)}`
+            : `Tháng ${String(m.getMonth() + 1).padStart(2, '0')}/${m.getFullYear()}`;
         timelineHeader.appendChild(div);
     });
 
@@ -1219,7 +1221,7 @@ function exportGanttToExcel() {
         return;
     }
 
-    // Find project start/end dates
+    // Find boundaries
     let minStart = null;
     let maxFinish = null;
 
@@ -1253,102 +1255,133 @@ function exportGanttToExcel() {
         current.setMonth(current.getMonth() + 1);
     }
 
-    // Headers
-    let headerRow = [
-        "Mã công việc (Activity ID)", 
-        "Tên công việc / Mốc tiến độ", 
-        "Ngày bắt đầu", 
-        "Ngày kết thúc", 
-        "Thời gian (Ngày)", 
-        "Dự phòng (Float)", 
-        "Loại", 
-        "Đường găng",
-        "" // Blank separator
-    ];
+    // Build HTML string for Excel
+    let html = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+    <meta http-equiv="content-type" content="application/vnd.ms-excel; charset=UTF-8">
+    <!--[if gte mso 9]>
+    <xml>
+      <x:ExcelWorkbook>
+        <x:ExcelWorksheets>
+          <x:ExcelWorksheet>
+            <x:Name>Gantt Chart</x:Name>
+            <x:WorksheetOptions>
+              <x:DisplayGridlines/>
+            </x:WorksheetOptions>
+          </x:ExcelWorksheet>
+        </x:ExcelWorksheets>
+      </x:ExcelWorkbook>
+    </xml>
+    <![endif]-->
+    <style>
+      table { border-collapse: collapse; margin-top: 10px; }
+      td, th { border: 1px solid #CBD5E1; padding: 8px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 11px; text-align: left; }
+      th { background-color: #1E293B; color: #FFFFFF; font-weight: bold; text-align: center; }
+      .title { font-size: 16px; font-weight: bold; color: #0F172A; }
+      .meta { font-size: 11px; color: #64748B; margin-bottom: 5px; }
+      .legend-container { font-size: 11px; margin-bottom: 15px; font-weight: bold; }
+      .critical-bar { background-color: #EF4444 !important; color: #EF4444; text-align: center; font-weight: bold; }
+      .normal-bar { background-color: #3B82F6 !important; color: #3B82F6; text-align: center; font-weight: bold; }
+      .milestone-marker { background-color: #F59E0B !important; color: #FFFFFF; text-align: center; font-weight: bold; }
+      .spacer-col { background-color: #F8FAFC; width: 15px; border: none; }
+    </style>
+    </head>
+    <body>
+      <div class="title">BIỂU ĐỒ TIẾN ĐỘ GANTT - HỆ THỐNG PHÂN TÍCH SPAMD</div>
+      <div class="meta">Thời gian trích xuất: ${new Date().toLocaleString('vi-VN')}</div>
+      <div class="legend-container">
+        Chú giải màu sắc biểu đồ: 
+        <span style="color:#EF4444; margin-right:15px;">■ Đường găng (Critical)</span>
+        <span style="color:#3B82F6; margin-right:15px;">■ Công việc thường</span>
+        <span style="color:#F59E0B;">◆ Mốc tiến độ (Milestone)</span>
+      </div>
+      
+      <table>
+        <thead>
+          <tr>
+            <th style="width:120px;">Mã công việc (Activity ID)</th>
+            <th style="width:280px;">Tên công việc / Mốc tiến độ</th>
+            <th style="width:90px;">Ngày bắt đầu</th>
+            <th style="width:90px;">Ngày kết thúc</th>
+            <th style="width:90px;">Thời gian (Ngày)</th>
+            <th style="width:90px;">Dự phòng (Float)</th>
+            <th style="width:90px;">Loại</th>
+            <th style="width:90px;">Đường găng</th>
+            <th class="spacer-col"></th>
+    `;
 
-    // Append month headers
+    // Append month header cells
     months.forEach(m => {
-        headerRow.push(`T${String(m.getMonth() + 1).padStart(2, '0')}/${m.getFullYear()}`);
+        html += `<th style="width:75px;">T${String(m.getMonth() + 1).padStart(2, '0')}/${m.getFullYear()}</th>`;
     });
 
-    let excelRows = [
-        ["BIỂU ĐỒ TIẾN ĐỘ GANTT XUẤT TỪ HỆ THỐNG PHÂN TÍCH SPAMD"],
-        [`Thời gian trích xuất: ${new Date().toLocaleString('vi-VN')}`],
-        ["Chú giải ký hiệu biểu đồ:  [ ████████ ] : Công việc trên đường găng  |  [ ========= ] : Công việc thường  |  [   ◆   ] : Mốc tiến độ (Milestone)"],
-        [],
-        headerRow
-    ];
+    html += `
+          </tr>
+        </thead>
+        <tbody>
+    `;
 
-    // Loop through tasks
+    // Append rows
     filtered.forEach(t => {
         const isMs = String(t.type || "").toLowerCase().includes('milestone');
         const isCritical = Number(t.float || 0) === 0;
 
-        const row = [
-            t.id,
-            t.name,
-            t.start || '-',
-            t.finish || '-',
-            t.duration ? Number(t.duration) : 0,
-            t.float ? Number(t.float) : 0,
-            isMs ? 'Mốc' : 'Công việc',
-            isCritical ? 'CÓ' : 'Không',
-            "" // Blank separator
-        ];
+        html += `
+          <tr>
+            <td style="font-weight: bold; background-color: #F8FAFC; border: 1px solid #CBD5E1;">${t.id}</td>
+            <td style="background-color: #F8FAFC; border: 1px solid #CBD5E1;">${t.name}</td>
+            <td style="border: 1px solid #CBD5E1; text-align: center;">${t.start || '-'}</td>
+            <td style="border: 1px solid #CBD5E1; text-align: center;">${t.finish || '-'}</td>
+            <td style="border: 1px solid #CBD5E1; text-align: right;">${t.duration ? Number(t.duration) : 0}</td>
+            <td style="border: 1px solid #CBD5E1; text-align: right;">${t.float ? Number(t.float) : 0}</td>
+            <td style="border: 1px solid #CBD5E1; text-align: center;">${isMs ? 'Mốc' : 'Công việc'}</td>
+            <td style="border: 1px solid #CBD5E1; text-align: center; font-weight: bold; color: ${isCritical ? '#EF4444' : '#64748B'};">${isCritical ? 'CÓ' : 'Không'}</td>
+            <td class="spacer-col"></td>
+        `;
 
-        // Process timeline columns
         if (t.start) {
             const tStart = new Date(t.start);
             const tFinish = t.finish ? new Date(t.finish) : new Date(tStart.getTime());
 
             months.forEach(m => {
                 const colStart = new Date(m.getFullYear(), m.getMonth(), 1);
-                const colEnd = new Date(m.getFullYear(), m.getMonth() + 1, 0); // last day of month
+                const colEnd = new Date(m.getFullYear(), m.getMonth() + 1, 0);
 
-                // Check overlap
                 if (!isNaN(tStart.getTime()) && !isNaN(tFinish.getTime()) && tStart <= colEnd && tFinish >= colStart) {
                     if (isMs) {
-                        row.push("   ◆   ");
+                        html += `<td class="milestone-marker" style="border: 1px solid #CBD5E1;">◆</td>`;
                     } else if (isCritical) {
-                        row.push("████████");
+                        html += `<td class="critical-bar" style="border: 1px solid #CBD5E1;"> </td>`;
                     } else {
-                        row.push("=========");
+                        html += `<td class="normal-bar" style="border: 1px solid #CBD5E1;"> </td>`;
                     }
                 } else {
-                    row.push("");
+                    html += `<td style="border: 1px solid #CBD5E1;"></td>`;
                 }
             });
         } else {
-            months.forEach(() => row.push(""));
+            months.forEach(() => {
+                html += `<td style="border: 1px solid #CBD5E1;"></td>`;
+            });
         }
 
-        excelRows.push(row);
+        html += `</tr>`;
     });
 
-    // Generate sheet and download
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.aoa_to_sheet(excelRows);
+    html += `
+        </tbody>
+      </table>
+    </body>
+    </html>
+    `;
 
-    // Apply column widths
-    const colsConfig = [
-        { wch: 15 }, // ID
-        { wch: 45 }, // Name
-        { wch: 15 }, // Start
-        { wch: 15 }, // Finish
-        { wch: 15 }, // Duration
-        { wch: 15 }, // Float
-        { wch: 12 }, // Type
-        { wch: 12 }, // Critical
-        { wch: 3 }   // Separator
-    ];
-    // timeline columns get width 12
-    months.forEach(() => {
-        colsConfig.push({ wch: 12 });
-    });
-    ws['!cols'] = colsConfig;
-
-    XLSX.utils.book_append_sheet(wb, ws, "Gantt Chart");
-    XLSX.writeFile(wb, "VuTheHuy_BieuDo_Gantt_Excel.xlsx");
+    // Download blob
+    const blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "VuTheHuy_BieuDo_Gantt_Excel.xls";
+    link.click();
 }
 
 // Attach events for dynamic scope and language changes
