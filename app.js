@@ -1219,63 +1219,136 @@ function exportGanttToExcel() {
         return;
     }
 
-    // Create worksheet rows
-    let excelRows = [
-        ["DANH SÁCH TIẾN ĐỘ VÀ CÔNG VIỆC TRÊN BIỂU ĐỒ GANTT"],
-        [`Thời gian xuất: ${new Date().toLocaleString('vi-VN')}`],
-        [],
-        [
-            "Mã công việc (Activity ID)", 
-            "Đường dẫn WBS", 
-            "Tên công việc / Mốc", 
-            "Loại công việc", 
-            "Ngày bắt đầu (Start)", 
-            "Ngày kết thúc (Finish)", 
-            "Thời gian thực hiện (Ngày)", 
-            "Dự phòng (Total Float)", 
-            "Đường găng (Critical)", 
-            "Trạng thái (Status)"
-        ]
+    // Find project start/end dates
+    let minStart = null;
+    let maxFinish = null;
+
+    filtered.forEach(t => {
+        if (t.start) {
+            const d = new Date(t.start);
+            if (!isNaN(d.getTime()) && (!minStart || d < minStart)) minStart = d;
+        }
+        if (t.finish) {
+            const d = new Date(t.finish);
+            if (!isNaN(d.getTime()) && (!maxFinish || d > maxFinish)) maxFinish = d;
+        } else if (t.start) {
+            const d = new Date(t.start);
+            if (!isNaN(d.getTime()) && (!maxFinish || d > maxFinish)) maxFinish = d;
+        }
+    });
+
+    if (!minStart) minStart = new Date();
+    if (!maxFinish) {
+        maxFinish = new Date(minStart.getTime());
+        maxFinish.setDate(maxFinish.getDate() + 30);
+    }
+
+    // Generate Month columns list
+    const months = [];
+    let current = new Date(minStart.getFullYear(), minStart.getMonth(), 1);
+    const endMonth = new Date(maxFinish.getFullYear(), maxFinish.getMonth(), 1);
+
+    while (current <= endMonth) {
+        months.push(new Date(current));
+        current.setMonth(current.getMonth() + 1);
+    }
+
+    // Headers
+    let headerRow = [
+        "Mã công việc (Activity ID)", 
+        "Tên công việc / Mốc tiến độ", 
+        "Ngày bắt đầu", 
+        "Ngày kết thúc", 
+        "Thời gian (Ngày)", 
+        "Dự phòng (Float)", 
+        "Loại", 
+        "Đường găng",
+        "" // Blank separator
     ];
 
+    // Append month headers
+    months.forEach(m => {
+        headerRow.push(`T${String(m.getMonth() + 1).padStart(2, '0')}/${m.getFullYear()}`);
+    });
+
+    let excelRows = [
+        ["BIỂU ĐỒ TIẾN ĐỘ GANTT XUẤT TỪ HỆ THỐNG PHÂN TÍCH SPAMD"],
+        [`Thời gian trích xuất: ${new Date().toLocaleString('vi-VN')}`],
+        ["Chú giải ký hiệu biểu đồ:  [ ████████ ] : Công việc trên đường găng  |  [ ========= ] : Công việc thường  |  [   ◆   ] : Mốc tiến độ (Milestone)"],
+        [],
+        headerRow
+    ];
+
+    // Loop through tasks
     filtered.forEach(t => {
         const isMs = String(t.type || "").toLowerCase().includes('milestone');
         const isCritical = Number(t.float || 0) === 0;
 
-        excelRows.push([
+        const row = [
             t.id,
-            t.wbs,
             t.name,
-            isMs ? 'Mốc tiến độ (Milestone)' : 'Công việc (Task)',
             t.start || '-',
             t.finish || '-',
             t.duration ? Number(t.duration) : 0,
             t.float ? Number(t.float) : 0,
-            isCritical ? 'ĐƯỜNG GĂNG (Yes)' : 'Không (No)',
-            t.status
-        ]);
+            isMs ? 'Mốc' : 'Công việc',
+            isCritical ? 'CÓ' : 'Không',
+            "" // Blank separator
+        ];
+
+        // Process timeline columns
+        if (t.start) {
+            const tStart = new Date(t.start);
+            const tFinish = t.finish ? new Date(t.finish) : new Date(tStart.getTime());
+
+            months.forEach(m => {
+                const colStart = new Date(m.getFullYear(), m.getMonth(), 1);
+                const colEnd = new Date(m.getFullYear(), m.getMonth() + 1, 0); // last day of month
+
+                // Check overlap
+                if (!isNaN(tStart.getTime()) && !isNaN(tFinish.getTime()) && tStart <= colEnd && tFinish >= colStart) {
+                    if (isMs) {
+                        row.push("   ◆   ");
+                    } else if (isCritical) {
+                        row.push("████████");
+                    } else {
+                        row.push("=========");
+                    }
+                } else {
+                    row.push("");
+                }
+            });
+        } else {
+            months.forEach(() => row.push(""));
+        }
+
+        excelRows.push(row);
     });
 
     // Generate sheet and download
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet(excelRows);
 
-    // Apply basic styling properties
-    ws['!cols'] = [
+    // Apply column widths
+    const colsConfig = [
         { wch: 15 }, // ID
-        { wch: 20 }, // WBS
         { wch: 45 }, // Name
-        { wch: 25 }, // Type
         { wch: 15 }, // Start
         { wch: 15 }, // Finish
         { wch: 15 }, // Duration
         { wch: 15 }, // Float
-        { wch: 15 }, // Critical
-        { wch: 15 }  // Status
+        { wch: 12 }, // Type
+        { wch: 12 }, // Critical
+        { wch: 3 }   // Separator
     ];
+    // timeline columns get width 12
+    months.forEach(() => {
+        colsConfig.push({ wch: 12 });
+    });
+    ws['!cols'] = colsConfig;
 
-    XLSX.utils.book_append_sheet(wb, ws, "Gantt Schedule");
-    XLSX.writeFile(wb, "VuTheHuy_TienDo_Gantt.xlsx");
+    XLSX.utils.book_append_sheet(wb, ws, "Gantt Chart");
+    XLSX.writeFile(wb, "VuTheHuy_BieuDo_Gantt_Excel.xlsx");
 }
 
 // Attach events for dynamic scope and language changes
