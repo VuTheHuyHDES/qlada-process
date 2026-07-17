@@ -51,6 +51,7 @@ const sampleTasks = [
 // --- Initialization ---
 document.addEventListener("DOMContentLoaded", () => {
     initSecurity();
+    initSidebarToggle();
     initNavigation();
     initTheme();
     initFileUpload();
@@ -252,6 +253,27 @@ function initNavigation() {
                 generateReportPreview();
             }
         });
+    });
+}
+
+// --- Sidebar Collapse/Expand Toggle ---
+function initSidebarToggle() {
+    const toggleBtn = document.getElementById("btn-sidebar-toggle");
+    const container = document.querySelector(".app-container");
+    
+    const isCollapsed = localStorage.getItem("sidebarCollapsed") === "true";
+    if (isCollapsed) {
+        container.classList.add("collapsed");
+    }
+    
+    toggleBtn.addEventListener("click", () => {
+        container.classList.toggle("collapsed");
+        const nowCollapsed = container.classList.contains("collapsed");
+        localStorage.setItem("sidebarCollapsed", nowCollapsed);
+        
+        setTimeout(() => {
+            window.dispatchEvent(new Event('resize'));
+        }, 300);
     });
 }
 

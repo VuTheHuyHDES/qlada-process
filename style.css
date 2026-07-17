@@ -97,6 +97,54 @@ body {
     border-right: 1px solid var(--border-color);
     flex-shrink: 0;
     z-index: 10;
+    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Collapsed Sidebar Styles */
+.collapsed .app-sidebar {
+    width: 70px;
+}
+
+.collapsed .brand-text,
+.collapsed .menu-item span,
+.collapsed .user-info,
+.collapsed #btn-logout {
+    display: none !important;
+}
+
+.collapsed .sidebar-brand {
+    justify-content: center;
+    padding: 24px 0;
+}
+
+.collapsed .brand-icon {
+    font-size: 26px;
+}
+
+.collapsed .sidebar-menu {
+    padding: 24px 8px;
+}
+
+.collapsed .menu-item {
+    justify-content: center;
+    padding: 12px 0;
+    gap: 0;
+    border-left-width: 0;
+}
+
+.collapsed .menu-item i {
+    font-size: 18px;
+    margin-right: 0;
+    width: auto;
+}
+
+.collapsed .user-profile {
+    justify-content: center;
+    padding: 0;
+}
+
+.collapsed .sidebar-footer {
+    padding: 16px 8px;
 }
 
 .sidebar-brand {

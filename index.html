@@ -57,22 +57,22 @@
             
             <nav class="sidebar-menu">
                 <a href="#" class="menu-item active" data-target="dashboard-view" id="menu-db">
-                    <i class="fa-solid fa-chart-pie"></i> Bảng điều khiển
+                    <i class="fa-solid fa-chart-pie"></i> <span>Bảng điều khiển</span>
                 </a>
                 <a href="#" class="menu-item" data-target="upload-view" id="menu-upload">
-                    <i class="fa-solid fa-file-import"></i> Nhập tiến độ (P6/Excel)
+                    <i class="fa-solid fa-file-import"></i> <span>Nhập tiến độ (P6/Excel)</span>
                 </a>
                 <a href="#" class="menu-item" data-target="schedule-view" id="menu-schedule">
-                    <i class="fa-solid fa-list-check"></i> Danh sách công việc
+                    <i class="fa-solid fa-list-check"></i> <span>Danh sách công việc</span>
                 </a>
                 <a href="#" class="menu-item" data-target="gantt-view" id="menu-gantt">
-                    <i class="fa-solid fa-chart-gantt"></i> Biểu đồ Gantt
+                    <i class="fa-solid fa-chart-gantt"></i> <span>Biểu đồ Gantt</span>
                 </a>
                 <a href="#" class="menu-item" data-target="analysis-view" id="menu-analysis">
-                    <i class="fa-solid fa-microscope"></i> Phân tích SPAMD
+                    <i class="fa-solid fa-microscope"></i> <span>Phân tích SPAMD</span>
                 </a>
                 <a href="#" class="menu-item" data-target="report-view" id="menu-report">
-                    <i class="fa-solid fa-file-invoice"></i> Xuất báo cáo
+                    <i class="fa-solid fa-file-invoice"></i> <span>Xuất báo cáo</span>
                 </a>
             </nav>
 
@@ -94,9 +94,14 @@
         <main class="app-main">
             <!-- Top Navbar -->
             <header class="app-navbar">
-                <div class="navbar-left">
-                    <span class="tool-brand">Vũ Thế Huy - Bảng phân tích tiến độ dự án</span>
-                    <h1 id="navbar-title">Bảng điều khiển dự án</h1>
+                <div class="navbar-left" style="display: flex; align-items: center; gap: 16px; flex-direction: row;">
+                    <button id="btn-sidebar-toggle" style="box-shadow: none; background: transparent; border: none; padding: 0 8px 0 0; color: var(--color-text-main); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px;">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div>
+                        <span class="tool-brand" style="display: block;">Vũ Thế Huy - Bảng phân tích tiến độ dự án</span>
+                        <h1 id="navbar-title" style="margin: 0; line-height: 1.2;">Bảng điều khiển dự án</h1>
+                    </div>
                 </div>
                 <div class="navbar-right">
                     <div class="system-status">
