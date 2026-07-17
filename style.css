@@ -1393,6 +1393,7 @@ select option {
     overflow-x: auto;
     background-color: rgba(15, 23, 42, 0.2);
     position: relative;
+    cursor: grab;
 }
 
 .gantt-timeline-header {

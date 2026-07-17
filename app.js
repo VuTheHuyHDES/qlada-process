@@ -19,7 +19,8 @@ let appState = {
     currentView: 'dashboard-view',
     theme: 'dark',
     chartInstance: null,
-    currentUser: null
+    currentUser: null,
+    isGanttDragging: false
 };
 
 // --- Sample Data (Project Control Schedule) ---
@@ -348,6 +349,41 @@ function initEventListeners() {
         }, 1000);
     });
     document.getElementById("btn-export-gantt").addEventListener("click", exportGanttToExcel);
+
+    // Gantt Drag to Scroll
+    const ganttPanel = document.getElementById("gantt-right-scrollable");
+    let isDown = false;
+    let startX;
+    let scrollLeft;
+
+    ganttPanel.addEventListener("mousedown", (e) => {
+        isDown = true;
+        appState.isGanttDragging = false;
+        ganttPanel.style.cursor = "grabbing";
+        startX = e.pageX - ganttPanel.offsetLeft;
+        scrollLeft = ganttPanel.scrollLeft;
+    });
+
+    ganttPanel.addEventListener("mouseleave", () => {
+        isDown = false;
+        ganttPanel.style.cursor = "grab";
+    });
+
+    ganttPanel.addEventListener("mouseup", () => {
+        isDown = false;
+        ganttPanel.style.cursor = "grab";
+    });
+
+    ganttPanel.addEventListener("mousemove", (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const x = e.pageX - ganttPanel.offsetLeft;
+        const walk = (x - startX) * 1.5;
+        if (Math.abs(walk) > 5) {
+            appState.isGanttDragging = true;
+        }
+        ganttPanel.scrollLeft = scrollLeft - walk;
+    });
 }
 
 // --- File Upload & Drag-Drop ---
@@ -1130,6 +1166,7 @@ function renderGanttChart() {
                     marker.style.left = `${startPct}%`;
                     marker.title = `${t.id} - ${t.name}\nMốc ngày: ${t.start}\nTrạng thái: ${t.status}`;
                     marker.addEventListener("click", () => {
+                        if (appState.isGanttDragging) return;
                         selectTaskForAnalysis(t.id);
                         document.getElementById("menu-analysis").click(); // Automatically redirect to analysis tab
                     });
@@ -1145,6 +1182,7 @@ function renderGanttChart() {
                     bar.style.width = `${widthPct}%`;
                     bar.title = `${t.id} - ${t.name}\nBắt đầu: ${t.start}\nKết thúc: ${t.finish}\nDự phòng: ${t.float} ngày\nTrạng thái: ${t.status}`;
                     bar.addEventListener("click", () => {
+                        if (appState.isGanttDragging) return;
                         selectTaskForAnalysis(t.id);
                         document.getElementById("menu-analysis").click(); // Automatically redirect to analysis tab
                     });
