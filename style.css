@@ -1496,6 +1496,27 @@ select option {
 }
 
 /* Gantt Filter Legend style */
+.gantt-legend {
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+    font-weight: 700;
+    align-items: center;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-main) !important;
+    background-color: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    padding: 8px 16px;
+    border-radius: 20px;
+    backdrop-filter: blur(5px);
+}
+
+[data-theme="light"] .gantt-legend {
+    background-color: rgba(0, 0, 0, 0.02);
+    color: #1E293B !important;
+}
+
 .legend-color {
     display: inline-block;
     width: 12px;
