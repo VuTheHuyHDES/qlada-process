@@ -1569,8 +1569,18 @@ select option {
 }
 
 /* =========================================================================
-   PRINT MEDIA STYLES - A4 CLEAN REPORT PRINTING
+   PRINT MEDIA STYLES - A4 CLEAN REPORT & GANTT PRINTING
    ========================================================================= */
+@page {
+    size: portrait;
+    margin: 1cm;
+}
+
+@page landscape-page {
+    size: landscape;
+    margin: 0.6cm;
+}
+
 @media print {
     body {
         background: #FFFFFF !important;
@@ -1578,33 +1588,40 @@ select option {
         overflow: visible !important;
         height: auto !important;
     }
+    
     .app-sidebar,
     .app-navbar,
     .report-selection,
     .action-bar,
     #btn-theme-toggle,
-    .sidebar-footer {
+    .sidebar-footer,
+    .gantt-panel .table-toolbar {
         display: none !important;
     }
+    
     .app-container {
         display: block !important;
         height: auto !important;
         border: none !important;
     }
+    
     .app-main {
         display: block !important;
         height: auto !important;
         overflow: visible !important;
         padding: 0 !important;
     }
+    
     .view-section {
         display: none !important;
     }
+    
     .view-section.active {
         display: block !important;
         height: auto !important;
         overflow: visible !important;
     }
+    
     .print-preview-container {
         display: block !important;
         border: none !important;
@@ -1614,5 +1631,74 @@ select option {
         margin: 0 !important;
         background-color: #FFFFFF !important;
         color: #000000 !important;
+    }
+
+    /* Gantt Chart Print Optimization */
+    body.printing-gantt-active {
+        overflow: visible !important;
+    }
+    
+    body.printing-gantt-active .gantt-panel {
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        background: transparent !important;
+        page: landscape-page; /* Trigger A4 landscape page layout */
+    }
+    
+    body.printing-gantt-active .gantt-wrapper {
+        border: none !important;
+        background: #FFFFFF !important;
+        overflow: visible !important;
+        max-width: 100% !important;
+        width: auto !important;
+    }
+    
+    body.printing-gantt-active .gantt-grid {
+        display: flex !important;
+        width: 100% !important;
+        overflow: visible !important;
+    }
+
+    body.printing-gantt-active .gantt-left-panel {
+        background-color: #FFFFFF !important;
+        border-right: 1px solid #BDC3C7 !important;
+        flex: 0 0 250px !important;
+        width: 250px !important;
+    }
+
+    body.printing-gantt-active .gantt-right-panel {
+        flex-grow: 1 !important;
+        overflow: visible !important; /* Expand timeline fully without scrollbars */
+        width: auto !important;
+    }
+
+    body.printing-gantt-active .gantt-header-cell,
+    body.printing-gantt-active .gantt-timeline-header {
+        background-color: #F1F5F9 !important;
+        color: #1E293B !important;
+        border-bottom: 2px solid #CBD5E1 !important;
+    }
+
+    body.printing-gantt-active .gantt-month-head {
+        color: #1E293B !important;
+        border-right: 1px solid #E2E8F0 !important;
+    }
+
+    body.printing-gantt-active .gantt-task-row-name {
+        border-bottom: 1px solid #E2E8F0 !important;
+        color: #1E293B !important;
+    }
+
+    body.printing-gantt-active .gantt-task-row-name .gantt-task-desc {
+        color: #1E293B !important;
+    }
+
+    body.printing-gantt-active .gantt-task-row-bar {
+        border-bottom: 1px solid #E2E8F0 !important;
+    }
+
+    body.printing-gantt-active .gantt-grid-line {
+        border-right: 1px dashed #CBD5E1 !important;
     }
 }

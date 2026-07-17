@@ -338,6 +338,16 @@ function initEventListeners() {
     // Gantt Filters
     document.getElementById("gantt-filter-type").addEventListener("change", renderGanttChart);
     document.getElementById("gantt-filter-path").addEventListener("change", renderGanttChart);
+
+    // Gantt Actions
+    document.getElementById("btn-print-gantt").addEventListener("click", () => {
+        document.body.classList.add("printing-gantt-active");
+        window.print();
+        setTimeout(() => {
+            document.body.classList.remove("printing-gantt-active");
+        }, 1000);
+    });
+    document.getElementById("btn-export-gantt").addEventListener("click", exportGanttToExcel);
 }
 
 // --- File Upload & Drag-Drop ---
@@ -1145,6 +1155,89 @@ function renderGanttChart() {
 
         rightBars.appendChild(barRow);
     });
+}
+
+// --- Export Gantt List to Excel ---
+function exportGanttToExcel() {
+    if (appState.tasks.length === 0) {
+        alert("Chưa có dữ liệu tiến độ để xuất!");
+        return;
+    }
+
+    const typeFilter = document.getElementById("gantt-filter-type").value;
+    const pathFilter = document.getElementById("gantt-filter-path").value;
+
+    const filtered = appState.tasks.filter(t => {
+        const typeStr = String(t.type || "").toLowerCase();
+        const matchesType = typeFilter === 'all' || 
+            (typeFilter === 'milestone' && typeStr.includes('milestone')) ||
+            (typeFilter === 'task' && !typeStr.includes('milestone'));
+        const matchesPath = pathFilter === 'all' || (pathFilter === 'critical' && Number(t.float || 0) === 0);
+        return matchesType && matchesPath;
+    });
+
+    if (filtered.length === 0) {
+        alert("Không có công việc nào thỏa mãn bộ lọc để xuất!");
+        return;
+    }
+
+    // Create worksheet rows
+    let excelRows = [
+        ["DANH SÁCH TIẾN ĐỘ VÀ CÔNG VIỆC TRÊN BIỂU ĐỒ GANTT"],
+        [`Thời gian xuất: ${new Date().toLocaleString('vi-VN')}`],
+        [],
+        [
+            "Mã công việc (Activity ID)", 
+            "Đường dẫn WBS", 
+            "Tên công việc / Mốc", 
+            "Loại công việc", 
+            "Ngày bắt đầu (Start)", 
+            "Ngày kết thúc (Finish)", 
+            "Thời gian thực hiện (Ngày)", 
+            "Dự phòng (Total Float)", 
+            "Đường găng (Critical)", 
+            "Trạng thái (Status)"
+        ]
+    ];
+
+    filtered.forEach(t => {
+        const isMs = String(t.type || "").toLowerCase().includes('milestone');
+        const isCritical = Number(t.float || 0) === 0;
+
+        excelRows.push([
+            t.id,
+            t.wbs,
+            t.name,
+            isMs ? 'Mốc tiến độ (Milestone)' : 'Công việc (Task)',
+            t.start || '-',
+            t.finish || '-',
+            t.duration ? Number(t.duration) : 0,
+            t.float ? Number(t.float) : 0,
+            isCritical ? 'ĐƯỜNG GĂNG (Yes)' : 'Không (No)',
+            t.status
+        ]);
+    });
+
+    // Generate sheet and download
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(excelRows);
+
+    // Apply basic styling properties
+    ws['!cols'] = [
+        { wch: 15 }, // ID
+        { wch: 20 }, // WBS
+        { wch: 45 }, // Name
+        { wch: 25 }, // Type
+        { wch: 15 }, // Start
+        { wch: 15 }, // Finish
+        { wch: 15 }, // Duration
+        { wch: 15 }, // Float
+        { wch: 15 }, // Critical
+        { wch: 15 }  // Status
+    ];
+
+    XLSX.utils.book_append_sheet(wb, ws, "Gantt Schedule");
+    XLSX.writeFile(wb, "VuTheHuy_TienDo_Gantt.xlsx");
 }
 
 // Attach events for dynamic scope and language changes

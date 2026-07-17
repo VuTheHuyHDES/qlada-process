@@ -295,8 +295,8 @@
             <!-- View 3.5: Gantt Chart -->
             <section class="view-section" id="gantt-view">
                 <div class="glass-panel gantt-panel">
-                    <div class="table-toolbar">
-                        <div class="filters" style="display: flex; gap: 12px; margin-bottom: 0;">
+                    <div class="table-toolbar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                        <div class="filters" style="display: flex; gap: 12px; margin-bottom: 0; align-items: center;">
                             <select id="gantt-filter-type">
                                 <option value="all">Tất cả loại hình</option>
                                 <option value="milestone">Chỉ mốc (Milestones)</option>
@@ -307,10 +307,20 @@
                                 <option value="critical">Đường găng (Float = 0)</option>
                             </select>
                         </div>
-                        <div class="gantt-legend" style="display: flex; gap: 20px; font-size: 11px; font-weight: 700; align-items: center; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-sub);">
+                        
+                        <div class="gantt-legend">
                             <span style="display: flex; align-items: center; gap: 8px;"><span class="legend-color legend-critical"></span> Đường găng</span>
                             <span style="display: flex; align-items: center; gap: 8px;"><span class="legend-color legend-normal"></span> Công việc thường</span>
                             <span style="display: flex; align-items: center; gap: 8px;"><span class="legend-color legend-milestone"></span> Mốc tiến độ</span>
+                        </div>
+
+                        <div class="gantt-actions" style="display: flex; gap: 12px; align-items: center;">
+                            <button class="btn btn-secondary" id="btn-print-gantt">
+                                <i class="fa-solid fa-print"></i> Xuất PDF / In
+                            </button>
+                            <button class="btn btn-primary" id="btn-export-gantt">
+                                <i class="fa-solid fa-file-excel"></i> Xuất Excel
+                            </button>
                         </div>
                     </div>
 
